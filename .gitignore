@@ -1,0 +1,23 @@
+.env
+.venv/
+.preview-deps/
+.ruff_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+database/*.db
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Environment and secrets
+.env.*
+!.env.example
+
+# Python and IDE files
+*.pyo
+.idea/
+.vscode/
+
+# Build files
+build/
+dist/

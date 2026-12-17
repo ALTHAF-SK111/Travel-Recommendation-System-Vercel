@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Profile — Destinex AI{% endblock %}
+
+{% block content %}
+{% set prof = g.current_user.profile %}
+{% set current_cats = (prof.preferred_categories if prof else '').split(',') %}
+
+<div class="spread">
+  <aside class="postcard" style="background-image:url('/static/images/destinations/manali.jpg')">
+    <span class="badge" style="align-self:flex-start;margin-bottom:12px;background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.3);">{{icon('user',14)}} Explorer Profile</span>
+    <h2 style="color:#fff;font-size:clamp(1.6rem,2.3vw,2rem);margin-bottom:8px;">Tailor your travel recommendations.</h2>
+    <span>{{icon('pin',16)}} Manali, Himachal Pradesh</span>
+  </aside>
+
+  <div class="card" data-spotlight>
+    <div class="card-body" style="padding: clamp(22px, 3vw, 34px);">
+      <div class="meta-row" style="margin-bottom: 4px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="initial" style="margin:0;">{{ g.current_user.username[0]|upper }}</span>
+          <div>
+            <h1 style="margin:0;">{{ g.current_user.username }}</h1>
+            <p class="muted" style="margin: 2px 0 0;">{{ g.current_user.email }}</p>
+          </div>
+        </div>
+        <a class="btn btn-secondary" style="min-height: 40px;" href="{{ url_for('logout') }}">Sign Out</a>
+      </div>
+
+      <form class="form-stack" method="post" action="{{ url_for('profile') }}" style="margin-top: 22px;">
+        <div class="field">
+          <label for="full_name">Full Name</label>
+          <input id="full_name" name="full_name" type="text" value="{{ prof.full_name if prof else '' }}">
+        </div>
+
+        <div class="field">
+          <label for="home_city">Home City</label>
+          <input id="home_city" name="home_city" type="text" value="{{ prof.home_city if prof else '' }}">
+        </div>
+
+        <div class="field">
+          <label for="privacy_level">Profile Visibility</label>
+          <select id="privacy_level" name="privacy_level">
+            <option value="friends" {% if prof and prof.privacy_level == 'friends' %}selected{% endif %}>Friends Only</option>
+            <option value="public" {% if prof and prof.privacy_level == 'public' %}selected{% endif %}>Public</option>
+            <option value="private" {% if prof and prof.privacy_level == 'private' %}selected{% endif %}>Private</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Preferred Travel Categories</label>
+          <div class="chip-group">
+            {% for cat in ['temple', 'nature', 'waterfall', 'heritage', 'beach'] %}
+              <label class="chip-option">
+                <input type="checkbox" name="interests" value="{{ cat }}" {% if cat in current_cats %}checked{% endif %}>
+                <span>{{ cat|capitalize }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit" style="min-height:48px;">{{icon('shield',17)}} Save Preferences</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

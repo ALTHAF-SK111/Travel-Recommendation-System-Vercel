@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Travel Circle — Destinex AI{% endblock %}
+
+{% block content %}
+<div class="saas-head reveal-on-scroll">
+  <div>
+    <span class="eyebrow">{{icon('users',13)}} Community Circle</span>
+    <h1>Your travel circle</h1>
+    <p>Connect with friends to surface recommendations shaped by places they have visited and reviewed.</p>
+  </div>
+  <div class="btn-row">
+    <span class="badge badge-success num">{{ overview.friends|length }} connected</span>
+    <span class="badge badge-warn num">{{ overview.incoming_requests|length }} pending</span>
+  </div>
+</div>
+
+<div class="split-layout" style="margin-bottom: 28px;">
+  <div class="card reveal-on-scroll" data-spotlight>
+    <div class="card-body">
+      <span class="eyebrow">{{icon('user',13)}} Invite</span>
+      <h3>Add a Friend</h3>
+      <form class="form-stack" method="post" action="{{ url_for('friends') }}" style="margin-top: 10px;">
+        <input type="hidden" name="action" value="send">
+        <div class="field">
+          <label for="friendIdentifier">Username or Email</label>
+          <input id="friendIdentifier" name="identifier" type="text" required placeholder="e.g. rahul or rahul@travel.local">
+        </div>
+        <button class="btn btn-primary" type="submit">{{icon('users',16)}} Send Request</button>
+      </form>
+
+      {% if overview.suggestions %}
+        <div style="margin-top: 20px;">
+          <p class="muted" style="margin-bottom: 8px;">Suggested Explorers</p>
+          <div class="chip-group">
+            {% for sug in overview.suggestions %}
+              <form method="post" action="{{ url_for('friends') }}">
+                <input type="hidden" name="action" value="send">
+                <input type="hidden" name="identifier" value="{{ sug.username }}">
+                <button class="chip-option" type="submit">+ {{ sug.username }}</button>
+              </form>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card reveal-on-scroll" data-spotlight>
+    <div class="card-body">
+      <span class="eyebrow">{{icon('clock',13)}} Requests</span>
+      <h3>Pending Requests (<span class="num">{{ overview.incoming_requests|length }}</span>)</h3>
+      {% if overview.incoming_requests %}
+        <div class="pastel-rows" style="margin-top: 12px;">
+          {% for req in overview.incoming_requests %}
+            <div class="pastel-row">
+              <div class="person">
+                <span class="p-avatar">{{ req.user.username[0]|upper }}</span>
+                <div>
+                  <b>{{ req.user.username }}</b>
+                  <small>Friend request</small>
+                </div>
+              </div>
+              <div class="btn-row">
+                <form method="post" action="{{ url_for('friends') }}">
+                  <input type="hidden" name="connection_id" value="{{ req.connection.id }}">
+                  <input type="hidden" name="action" value="accept">
+                  <button class="btn btn-primary" style="min-height: 36px; padding: 6px 14px;" type="submit">Accept</button>
+                </form>
+                <form method="post" action="{{ url_for('friends') }}">
+                  <input type="hidden" name="connection_id" value="{{ req.connection.id }}">
+                  <input type="hidden" name="action" value="decline">
+                  <button class="btn btn-secondary" style="min-height: 36px; padding: 6px 14px;" type="submit">Decline</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted" style="margin-top: 12px;">No pending friend requests right now.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<section class="reveal-on-scroll">
+  <div class="section-head">
+    <h2>Connected Friends (<span class="num">{{ overview.friends|length }}</span>)</h2>
+  </div>
+  {% if overview.friends %}
+    <div class="pastel-rows">
+      {% set chip_colors = ['#BBF7D0', '#BFDBFE', '#FDE68A', '#DDD6FE', '#FED7AA'] %}
+      {% for f in overview.friends %}
+        <div class="pastel-row" data-spotlight>
+          <div class="person">
+            <span class="p-avatar">{{ f.username[0]|upper }}</span>
+            <div>
+              <b>{{ f.username }}</b>
+              <small>{{ f.email }}</small>
+            </div>
+          </div>
+          <span class="pastel-chip" style="background:{{ chip_colors[loop.index0 % 5] }};">Connected Explorer</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel"><p class="muted" style="margin:0;">No connected friends yet. Send a request above to personalize your recommendations.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Create Account — Destinex AI{% endblock %}
+
+{% block content %}
+<div class="spread">
+  <aside class="postcard" style="background-image:url('/static/images/destinations/hawa_mahal.jpg')">
+    <span class="badge" style="align-self:flex-start;margin-bottom:12px;background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.3);">{{icon('spark',14)}} Start Exploring</span>
+    <h2 style="color:#fff;font-size:clamp(1.6rem,2.4vw,2.1rem);margin-bottom:8px;">Personalized landmarks, stays, and transit guides.</h2>
+    <span>{{icon('pin',16)}} Jaipur, Rajasthan</span>
+  </aside>
+
+  <div class="card" data-spotlight>
+    <div class="card-body" style="padding: clamp(22px, 3vw, 34px);">
+      <span class="eyebrow">{{icon('user',14)}} New Explorer</span>
+      <h1>Join Destinex AI</h1>
+      <p class="muted" style="margin-bottom: 22px;">Pick your travel interests so destination guides feel tailored from day one.</p>
+
+      <form class="form-stack" method="post" action="{{ url_for('register', next=request.args.get('next')) }}">
+        <div class="grid-2" style="gap: 12px;">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" required minlength="3" placeholder="explorer_name">
+          </div>
+          <div class="field">
+            <label for="full_name">Full Name</label>
+            <input id="full_name" name="full_name" type="text" placeholder="Your name">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input id="email" name="email" type="email" required placeholder="you@example.com">
+        </div>
+
+        <div class="grid-2" style="gap: 12px;">
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="password-wrap">
+              <input id="password" name="password" type="password" required minlength="6" placeholder="Min. 6 characters">
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="password" aria-pressed="false" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="home_city">Home City (Optional)</label>
+            <input id="home_city" name="home_city" type="text" placeholder="e.g. Tirupati">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Interests</label>
+          <div class="chip-group">
+            {% for cat in ['temple', 'nature', 'waterfall', 'heritage', 'beach'] %}
+              <label class="chip-option">
+                <input type="checkbox" name="interests" value="{{ cat }}" {% if cat in ['temple', 'nature'] %}checked{% endif %}>
+                <span>{{ cat|capitalize }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit" style="min-height:48px;">Create Account {{icon('right',17)}}</button>
+      </form>
+
+      <p class="muted" style="margin-top: 18px; text-align: center;">
+        Already registered? <a href="{{ url_for('login', next=request.args.get('next')) }}"><strong style="color:var(--accent);">Sign in</strong></a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

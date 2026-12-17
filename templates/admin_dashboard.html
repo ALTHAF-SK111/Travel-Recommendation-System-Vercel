@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Admin Console — Destinex AI{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">{{icon('compass',14)}} Destinex AI</a>
+  <span>/</span>
+  <strong style="color:var(--ink);">Admin Console</strong>
+</nav>
+
+<div class="saas-head reveal-on-scroll">
+  <div>
+    <span class="eyebrow">{{icon('shield',13)}} Administrator Console</span>
+    <h1>Destinex AI System Overview</h1>
+    <p>Signed in as <strong>{{ admin_user.username }}</strong> (role: <code>{{ admin_user.role }}</code>) &middot; Session timeout: {{ session_minutes }} min</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-secondary" href="{{ url_for('dashboard') }}">{{icon('compass',15)}} View App</a>
+    <form method="post" action="{{ url_for('admin_logout') }}" style="margin:0;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-dark" type="submit">{{icon('external',15)}} Admin Sign Out</button>
+    </form>
+  </div>
+</div>
+
+<div class="kpis reveal-on-scroll">
+  <div class="kpi">
+    <span>Destinations</span>
+    <h2 class="num" data-countup="{{ stats.destinations }}">{{ stats.destinations }}</h2>
+  </div>
+  <div class="kpi">
+    <span>Nearby Sights</span>
+    <h2 class="num" data-countup="{{ stats.nearby_spots }}">{{ stats.nearby_spots }}</h2>
+  </div>
+  <div class="kpi">
+    <span>Stays &amp; Dining</span>
+    <h2 class="num" data-countup="{{ stats.amenities }}">{{ stats.amenities }}</h2>
+  </div>
+  <div class="kpi">
+    <span>Registered Accounts</span>
+    <h2 class="num" data-countup="{{ stats.users }}">{{ stats.users }}</h2>
+  </div>
+  <div class="kpi">
+    <span>Photo Analyses</span>
+    <h2 class="num" data-countup="{{ stats.analyses }}">{{ stats.analyses }}</h2>
+  </div>
+</div>
+
+<div class="saas-layout" style="margin-bottom:28px;">
+  <div class="saas-main">
+    <section class="panel reveal-on-scroll">
+      <div class="section-head" style="margin-bottom:14px;">
+        <div>
+          <span class="eyebrow">{{icon('clock',13)}} Recognition Activity</span>
+          <h2>Recent AI Analyses</h2>
+        </div>
+        <span class="badge num">Latest {{ recent_analyses|length }}</span>
+      </div>
+      {% if recent_analyses %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Model</th>
+                <th>Matched Dest ID</th>
+                <th>Score</th>
+                <th>Clarification</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in recent_analyses %}
+                <tr>
+                  <td class="num">#{{ row.id }}</td>
+                  <td>{{ row.model_used }}</td>
+                  <td class="num">{{ row.predicted_destination_id if row.predicted_destination_id else "—" }}</td>
+                  <td class="num">{{ ((row.confidence_score * 100)|round|int) }}%</td>
+                  <td>
+                    {% if row.needs_clarification %}
+                      <span class="badge badge-warn">Review</span>
+                    {% else %}
+                      <span class="badge badge-success">Matched</span>
+                    {% endif %}
+                  </td>
+                  <td class="num">{{ row.created_at.strftime('%Y-%m-%d %H:%M') if row.created_at else "—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted" style="margin:0;">No image analyses recorded yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel reveal-on-scroll">
+      <div class="section-head" style="margin-bottom:14px;">
+        <div>
+          <span class="eyebrow">{{icon('users',13)}} Directory</span>
+          <h2>Accounts Overview</h2>
+        </div>
+        <span class="badge">Masked emails &middot; Zero credentials</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Contact</th>
+              <th>Role</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in account_rows %}
+              <tr>
+                <td class="num">#{{ u.id }}</td>
+                <td><strong>{{ u.username }}</strong></td>
+                <td class="num">{{ u.masked_email }}</td>
+                <td>
+                  <span class="badge {{ 'badge-accent' if u.role == 'admin' else '' }}">{{ u.role }}</span>
+                </td>
+                <td class="num">{{ u.created_at }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <aside class="saas-sidebar">
+    <div class="card highlight">
+      <h3>Runtime Configuration</h3>
+      <div class="checklist">
+        <div class="check-row done"><span>Vision Model</span><span>{{ sys_info.gemini_model }}</span></div>
+        <div class="check-row done"><span>Database Engine</span><span>{{ sys_info.db_dialect }}</span></div>
+        <div class="check-row"><span>DB Threshold</span><span>{{ sys_info.threshold }}</span></div>
+        <div class="check-row {{ 'done' if sys_info.gemini_configured else 'warn' }}">
+          <span>Gemini Key</span>
+          <span>{{ "Configured" if sys_info.gemini_configured else "Missing" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Catalog Counts</h3>
+      <div class="nums">
+        <div><b>{{ stats.destinations }}</b><span>places</span></div>
+        <div><b>{{ stats.transit_routes }}</b><span>transit</span></div>
+        <div><b>{{ stats.uploads }}</b><span>uploads</span></div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

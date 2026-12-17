@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% set dest = bundle.destination %}
+{% block title %}{{ dest.name }} — Destinex AI{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">{{icon('compass',14)}} Explore India</a>
+  <span>/</span>
+  <span>{{ dest.region }} India</span>
+  <span>/</span>
+  <strong style="color: var(--ink);">{{ dest.name }}</strong>
+</nav>
+
+<div class="guide-panel">
+  <div class="split-layout">
+    <div class="scenic" style="background-image:url('{{dest.image_url}}')">
+      <div>
+        <div class="meta-row" style="justify-content: flex-start; gap: 8px; margin-bottom: 12px;">
+          <span class="badge badge-accent">{{ dest.region }} India &middot; {{ dest.category }}</span>
+          <span class="star-badge">&#9733; {{ "%.1f"|format(dest.avg_rating) }}</span>
+          <span class="muted">{{icon('pin',13)}} {{ dest.state }}</span>
+        </div>
+        <h1>{{ dest.name }}</h1>
+        <p class="lead" style="margin-bottom: 12px;">{{ dest.description }}</p>
+        <p class="muted" style="margin: 0;">{{icon('clock',14)}} Best visited during <strong>{{ dest.best_season }}</strong></p>
+      </div>
+
+      <div class="btn-row">
+        <a class="btn btn-primary" target="_blank" rel="noopener"
+           href="https://www.google.com/maps/dir/?api=1&destination={{ dest.latitude }},{{ dest.longitude }}">
+          {{icon('nav',17)}} Get directions
+        </a>
+        {% if bundle.parent_hub %}
+          <a class="btn glass" href="{{ url_for('destination_detail', dest_id=bundle.parent_hub.id) }}">
+            {{icon('left',16)}} Back to {{ bundle.parent_hub.name }}
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="meta-row" style="margin-bottom:10px;">
+          <h3 style="display:inline-flex;align-items:center;gap:8px;margin:0;">{{icon('globe',18)}} Area Map</h3>
+          <span class="badge num">{{ "%.4f"|format(dest.latitude) }}, {{ "%.4f"|format(dest.longitude) }}</span>
+        </div>
+        <div id="travelMap" class="map-box" data-points='{{ map_points|tojson }}'></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tabs-bar" role="group" aria-label="Guide sections">
+  <button class="tab-btn active" type="button" data-tab-target="tabNearby">
+    {{icon('compass',17)}} Nearby Places ({{ bundle.total_nearby_count }})
+  </button>
+  <button class="tab-btn" type="button" data-tab-target="tabAmenities">
+    {{icon('hotel',17)}} Hotels &amp; Food ({{ bundle.hotels|length + bundle.food_spots|length }})
+  </button>
+  <button class="tab-btn" type="button" data-tab-target="tabTransit">
+    {{icon('bus',17)}} Bus &amp; Transit ({{ bundle.transit_routes|length }})
+  </button>
+  <button class="tab-btn" type="button" data-tab-target="tabReviews">
+    {{icon('star',17)}} Reviews ({{ reviews_summary.total_count }})
+  </button>
+</div>
+
+<section id="tabNearby" class="tab-panel active">
+  <div class="toolbar">
+    <div>
+      <h2 style="margin: 0;">Nearby places (<span class="num">{{ bundle.total_nearby_count }}</span>)</h2>
+    </div>
+    <div class="segmented">
+      {% for r in [15, 50, 120] %}
+        <a class="seg-btn {% if radius_km == r %}active{% endif %}"
+           href="{{ url_for('destination_detail', dest_id=dest.id, radius=r) }}">
+          Within {{ r }} km
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if bundle.nearby_places or bundle.nearby_spots %}
+    <div class="grid-3">
+      {% for item in bundle.nearby_places %}
+        {% set p = item.destination %}
+        <a class="card card-hover reveal-on-scroll" data-spotlight href="{{ url_for('destination_detail', dest_id=p.id) }}">
+          <div class="card-img-wrap">
+            <img class="card-img" src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy">
+          </div>
+          <div class="card-body">
+            <div class="meta-row">
+              <span class="badge badge-teal">{{ p.category }}</span>
+              <span class="badge badge-accent num">{{ item.distance_km }} km away</span>
+            </div>
+            <h3 class="card-title">{{ p.name }}</h3>
+            <p class="card-desc">{{ p.description }}</p>
+            <div class="card-footer">
+              <span class="muted" style="font-size: 0.78rem;">{{icon('pin',13)}} {{ p.state }}</span>
+              <span class="btn-ghost" style="padding: 2px 6px;">Explore {{icon('right',14)}}</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+
+      {% for sp in bundle.nearby_spots %}
+        <article class="card card-hover reveal-on-scroll" data-spotlight>
+          <div class="card-img-wrap">
+            <img class="card-img" src="{{ sp.image_url or dest.image_url }}" alt="{{ sp.name }}" loading="lazy">
+          </div>
+          <div class="card-body">
+            <div class="meta-row">
+              <span class="badge badge-teal">{{ sp.category }}</span>
+              <span class="badge badge-accent num">{{ sp.distance_km }} km &middot; {{ sp.travel_time }}</span>
+            </div>
+            <h3 class="card-title">{{ sp.name }}</h3>
+            <p class="card-desc" style="-webkit-line-clamp: 3;">{{ sp.description }}</p>
+            <div class="card-footer">
+              <a class="btn-ghost" style="padding: 2px 6px;" target="_blank" rel="noopener"
+                 href="https://www.google.com/maps/search/?api=1&query={{ (sp.name ~ ', ' ~ dest.state)|urlencode }}">
+                {{icon('pin',14)}} View Map
+              </a>
+              <a class="btn-ghost" style="padding: 2px 6px;" target="_blank" rel="noopener"
+                 href="https://www.google.com/maps/dir/?api=1&destination={{ sp.latitude }},{{ sp.longitude }}">
+                {{icon('nav',14)}} Navigate
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card"><div class="card-body"><p class="muted" style="margin: 0;">Try expanding the search radius above to view nearby attractions.</p></div></div>
+  {% endif %}
+</section>
+
+<section id="tabAmenities" class="tab-panel">
+  <div class="metrics-row">
+    <div class="metric-tile">
+      <span class="m-num">{{ bundle.hotels|length }}</span>
+      <span class="m-label">Hotels &amp; Stays</span>
+    </div>
+    <div class="metric-tile">
+      <span class="m-num">{{ bundle.food_spots|length }}</span>
+      <span class="m-label">Restaurants &amp; Food</span>
+    </div>
+    <div class="metric-tile">
+      <span class="m-num" style="color: var(--veg);">{{ bundle.pure_veg_count }}</span>
+      <span class="m-label">Pure Veg:</span>
+    </div>
+    <div class="metric-tile">
+      <span class="m-num" style="color: var(--nonveg);">{{ bundle.non_veg_count }}</span>
+      <span class="m-label">Non-Veg / Multi:</span>
+    </div>
+  </div>
+
+  <div class="split-layout">
+    <div>
+      <div class="section-head" style="margin-bottom: 12px;">
+        <h2>Nearest Hotels &amp; Stays</h2>
+      </div>
+      <div class="form-stack">
+        {% for h in bundle.hotels %}
+          <div class="card card-hover" data-spotlight>
+            <div class="card-body">
+              <div class="meta-row">
+                <span class="badge badge-teal">{{ h.price_tier }}</span>
+                <span class="star-badge">&#9733; {{ "%.1f"|format(h.rating) }}</span>
+              </div>
+              <h3 class="card-title">{{ h.name }}</h3>
+              <p class="card-desc">{{ h.specialty }}</p>
+              <div class="card-footer">
+                <span class="muted" style="font-size: 0.78rem;">{{icon('pin',13)}} {{ h.address }}</span>
+                <a class="btn-ghost" target="_blank" rel="noopener"
+                   href="https://www.google.com/maps/search/?api=1&query={{ (h.name ~ ', ' ~ h.address)|urlencode }}">
+                  {{icon('pin',14)}} Map
+                </a>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="card"><div class="card-body"><p class="muted" style="margin: 0;">Hotel listings for this spot are being updated.</p></div></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <div class="section-head" style="margin-bottom: 12px;">
+        <h2>Nearest Restaurants</h2>
+        <div class="segmented" aria-label="Filter dining">
+          <button class="seg-btn active" type="button" aria-pressed="true" data-diet-filter="All">All</button>
+          <button class="seg-btn" type="button" aria-pressed="false" data-diet-filter="Veg">Veg Only</button>
+          <button class="seg-btn" type="button" aria-pressed="false" data-diet-filter="Non-Veg">Non-Veg</button>
+        </div>
+      </div>
+
+      <div class="form-stack">
+        {% for f in bundle.food_spots %}
+          <div class="card card-hover" data-diet-card="{{ f.diet_type }}" data-spotlight>
+            <div class="card-body">
+              <div class="meta-row">
+                <div class="btn-row" style="gap: 6px;">
+                  <span class="badge {% if f.diet_type == 'Pure Veg' %}badge-veg{% else %}badge-nonveg{% endif %}">
+                    {{ f.diet_type }}
+                  </span>
+                  <span class="badge">{{ f.price_tier }}</span>
+                </div>
+                <span class="star-badge">&#9733; {{ "%.1f"|format(f.rating) }}</span>
+              </div>
+              <h3 class="card-title">{{ f.name }}</h3>
+              <p class="card-desc">{{ f.specialty }}</p>
+              <div class="card-footer">
+                <span class="muted" style="font-size: 0.78rem;">{{icon('pin',13)}} {{ f.address }}</span>
+                <a class="btn-ghost" target="_blank" rel="noopener"
+                   href="https://www.google.com/maps/search/?api=1&query={{ (f.name ~ ', ' ~ f.address)|urlencode }}">
+                  {{icon('nav',14)}} Directions
+                </a>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="card"><div class="card-body"><p class="muted" style="margin: 0;">Dining recommendations are being updated.</p></div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tabTransit" class="tab-panel">
+  <div class="section-head">
+    <h2>Nearest Bus Stops, Rail &amp; Transport Hubs (<span class="num">{{ bundle.transit_routes|length }}</span>)</h2>
+  </div>
+  <div class="grid-2">
+    {% for tr in bundle.transit_routes %}
+      <div class="card card-hover" data-spotlight>
+        <div class="card-body">
+          <div class="meta-row">
+            <span class="badge badge-accent">{{ tr.transport_mode|upper }} HUB</span>
+            <span class="badge num">{{ tr.estimated_fare }}</span>
+          </div>
+          <h3 class="card-title">{{ tr.boarding_point }} &rarr; {{ tr.target_town }}</h3>
+          <p class="card-sub" style="margin-top: 6px;"><strong>Operator:</strong> {{ tr.operator_name }}</p>
+          <p class="card-desc">{{ tr.frequency_notes }}</p>
+          <div class="card-footer">
+            <a class="btn-ghost" target="_blank" rel="noopener"
+               href="https://www.google.com/maps/search/?api=1&query={{ (tr.boarding_point ~ ', ' ~ dest.state)|urlencode }}">
+              {{icon('pin',14)}} Locate Hub
+            </a>
+            {% if tr.booking_url %}
+              <a class="btn btn-secondary" target="_blank" rel="noopener" href="{{ tr.booking_url }}">
+                {{icon('external',15)}} Book / Timings
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="card"><div class="card-body"><p class="muted" style="margin: 0;">No transit hubs recorded yet for this location.</p></div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section id="tabReviews" class="tab-panel">
+  <div class="split-layout">
+    <div>
+      <div class="metrics-row" style="grid-template-columns: 1fr 1fr;">
+        <div class="metric-tile">
+          <span class="m-num">{{ reviews_summary.community_avg if reviews_summary.community_avg else "%.1f"|format(dest.avg_rating) }} / 5</span>
+          <span class="m-label">Community Avg ({{ reviews_summary.total_count }} reviews)</span>
+        </div>
+        <div class="metric-tile">
+          <span class="m-num">{{ reviews_summary.friend_avg ~ " / 5" if reviews_summary.friend_avg else "—" }}</span>
+          <span class="m-label">Friends Avg</span>
+        </div>
+      </div>
+
+      <div class="form-stack">
+        {% for entry in reviews_summary.reviews %}
+          {% set rev = entry.review %}
+          <div class="card card-hover" data-spotlight>
+            <div class="card-body">
+              <div class="meta-row">
+                <div>
+                  <strong>{{ entry.author.username if entry.author else "Traveler" }}</strong>
+                  {% if entry.is_friend %}<span class="badge badge-accent" style="margin-left: 6px;">Friend</span>{% endif %}
+                </div>
+                <span class="star-badge">&#9733; {{ rev.rating_value }}/5</span>
+              </div>
+              <h3 class="card-title">{{ rev.title }}</h3>
+              <p class="card-desc" style="-webkit-line-clamp: 4;">{{ rev.comment }}</p>
+              <div class="card-footer">
+                <span class="muted" style="font-size: 0.78rem;">Visited {{ rev.visit_date or "Recently" }}</span>
+                <span class="badge">{{ rev.sentiment_label }}</span>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="card"><div class="card-body"><p class="muted" style="margin: 0;">Be the first explorer to share a review for {{ dest.name }}.</p></div></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="height: fit-content;" data-spotlight>
+      <div class="card-body">
+        <span class="eyebrow">{{icon('star',14)}} Traveler Feedback</span>
+        <h3 style="margin-bottom: 4px;">Share Your Visit Review</h3>
+        <p class="muted" style="margin-bottom: 14px;">Help fellow travelers and your friends plan better visits.</p>
+        <form class="form-stack" method="post" action="{{ url_for('post_review', dest_id=dest.id) }}">
+          <div class="field">
+            <label for="rating">Rating</label>
+            <select id="rating" name="rating">
+              <option value="5">5 — Exceptional</option>
+              <option value="4">4 — Great</option>
+              <option value="3">3 — Good</option>
+              <option value="2">2 — Fair</option>
+              <option value="1">1 — Needs Care</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="title">Headline</label>
+            <input id="title" name="title" type="text" placeholder="e.g. Best visited early morning">
+          </div>
+          <div class="field">
+            <label for="comment">Your Experience</label>
+            <textarea id="comment" name="comment" required placeholder="Share crowd tips, cleanliness, food, or route notes..."></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Post Review</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

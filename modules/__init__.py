@@ -1,0 +1,1 @@
+"""Core application modules for authentication, image processing, geolocation, AI, recommendation, and social graph."""

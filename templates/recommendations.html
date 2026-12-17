@@ -1,0 +1,628 @@
+{% extends "base.html" %}
+{% block title %}Recommendations — Destinex AI{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">{{icon('compass',14)}} Explore</a>
+  <span>/</span>
+  <a href="{{ url_for('upload') }}">Upload Photo</a>
+  <span>/</span>
+  <strong style="color: var(--ink);">Recognition Results</strong>
+</nav>
+
+{% set dyn_spots_count = (dynamic_place.dynamic_nearby_spots|length) if (dynamic_place and dynamic_place.dynamic_nearby_spots) else 0 %}
+{% set dyn_hotels_count = (dynamic_place.dynamic_hotels|length) if (dynamic_place and dynamic_place.dynamic_hotels) else 0 %}
+{% set attr_total = ((recommendations|length) + (dest_bundle.nearby_spots|length if dest_bundle and dest_bundle.nearby_spots else 0)) if active_dest else dyn_spots_count %}
+{% set hotel_total = (dest_bundle.hotels|length if dest_bundle else 0) if active_dest else dyn_hotels_count %}
+{% set transport_data = dynamic_place.dynamic_transport if (dynamic_place and not active_dest and dynamic_place.dynamic_transport) else live_transport %}
+{% set ns = namespace(transit_total=0, transit_flat=[]) %}
+{% if transport_data and transport_data.categories %}
+  {% for cat in transport_data.categories %}
+    {% set ns.transit_total = ns.transit_total + (cat["items"]|length) %}
+    {% for it in cat["items"][:2] %}
+      {% set _ = ns.transit_flat.append(it) %}
+    {% endfor %}
+  {% endfor %}
+{% elif dest_bundle and dest_bundle.transit_routes %}
+  {% set ns.transit_total = dest_bundle.transit_routes|length %}
+{% endif %}
+
+<div class="saas-head reveal-on-scroll">
+  <div style="flex:1 1 480px; min-width:0;">
+    <span class="eyebrow">
+      {{icon('spark',13)}}
+      {{ analysis.model_used }}{% if dynamic_place and dynamic_place.info_source and not active_dest %} &middot; {{ dynamic_place.info_source }}{% endif %}
+    </span>
+    <h1>{{ active_dest.name if active_dest else (dynamic_place.landmark_name if (dynamic_place and dynamic_place.landmark_name) else "Confirm Your Location") }}</h1>
+    <p>{{ analysis.analysis_notes }}</p>
+  </div>
+  <div class="btn-row">
+    <a class="pill" href="{{ url_for('upload') }}">{{icon('camera',15)}} Try another photo</a>
+    {% if active_dest %}
+      <a class="btn btn-dark" href="{{ url_for('destination_detail', dest_id=active_dest.id) }}">View travel guide {{icon('right',15)}}</a>
+    {% elif dynamic_place and dynamic_place.official_url %}
+      <a class="btn btn-dark" target="_blank" rel="noopener" href="{{ dynamic_place.official_url }}">{{icon('external',15)}} Location info</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="kpis reveal-on-scroll">
+  <div class="kpi">
+    <span>{% if active_dest %}Region &amp; State{% else %}Country &amp; City{% endif %}</span>
+    <h2 style="font-size:1.18rem;">
+      {% if active_dest %}
+        {{ active_dest.state }}
+      {% elif dynamic_place and dynamic_place.landmark_name %}
+        {{ dynamic_place.country or "International" }}
+      {% else %}
+        Unconfirmed
+      {% endif %}
+    </h2>
+  </div>
+  <div class="kpi">
+    <span>Nearby Attractions</span>
+    <h2 class="num" data-countup="{{ attr_total }}">{{ attr_total }}</h2>
+  </div>
+  <div class="kpi">
+    <span>Nearby Hotels</span>
+    <h2 class="num" data-countup="{{ hotel_total }}">{{ hotel_total }}</h2>
+  </div>
+  <div class="kpi">
+    <span>Transport Points</span>
+    <h2 class="num" data-countup="{{ ns.transit_total }}">{{ ns.transit_total }}</h2>
+  </div>
+</div>
+
+<div class="saas-layout" style="margin-bottom: 30px;">
+  <div class="saas-main">
+    {% if analysis.needs_clarification %}
+    <div class="panel reveal-on-scroll" style="border-color: var(--pastel-amber); background: var(--pastel-amber-bg);">
+      {% if dynamic_place and not show_confirm_dropdown %}
+        <div class="meta-row" style="margin-bottom:6px;">
+          <h3 style="display:inline-flex;align-items:center;gap:8px;margin:0;">{{icon('globe',18)}} International Location Recognized</h3>
+          <span class="badge badge-warn">Outside 50-Place India Catalog</span>
+        </div>
+        <p class="muted" style="margin: 0; color:#78350f;">
+          <strong>{{ dynamic_place.landmark_name }}</strong>
+          {% if dynamic_place.city or dynamic_place.state or dynamic_place.country %}
+            ({{ [dynamic_place.city, dynamic_place.state, dynamic_place.country]|select|join(', ') }})
+          {% endif %}
+          was identified with {{ (dynamic_place.visual_confidence * 100)|round|int }}% visual confidence.
+          It is outside Destinex AI's 50-destination India catalog, so no Indian destination was assigned.
+        </p>
+      {% else %}
+        <h3 style="display:inline-flex;align-items:center;gap:8px;margin-bottom:6px;">{{icon('warning',18)}} Confirm Exact Destination</h3>
+        <p class="muted" style="margin-bottom: 14px; color:#78350f;">
+          {% if active_dest %}
+            The database match confidence is {{ (analysis.confidence_score * 100)|round|int }}% for this photo. Select the right location below to see nearby places.
+          {% elif dynamic_place and dynamic_place.landmark_name %}
+            Visual recognition identified <strong>{{ dynamic_place.landmark_name }}</strong> ({{ (dynamic_place.visual_confidence * 100)|round|int }}% visual confidence), which does not match an existing entry in the 50-destination India database. Optionally select a nearby hub below:
+          {% else %}
+            No destination could be matched automatically. Select the right destination below if applicable:
+          {% endif %}
+        </p>
+        <form class="btn-row" method="post" action="{{ url_for('confirm_destination', analysis_id=analysis.id) }}">
+          <select aria-label="Confirm destination" name="destination_id" style="max-width: 380px;" required>
+            <option value="" disabled {% if not active_dest %}selected{% endif %}>Choose a destination...</option>
+            {% for hub in all_hubs %}
+              <option value="{{ hub.id }}" {% if active_dest and hub.id == active_dest.id %}selected{% endif %}>
+                {{ hub.name }} ({{ hub.state }})
+              </option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary" type="submit">{{icon('shield',16)}} Confirm Destination</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="split-layout">
+      <div class="card" data-spotlight>
+        <div class="card-img-wrap" style="aspect-ratio: 16 / 10;">
+          <img class="card-img" src="{{ upload.file_path }}" alt="Uploaded landmark photo">
+        </div>
+        <div class="card-body">
+          <div class="meta-row">
+            {% if active_dest %}
+              <span class="badge badge-accent num">Match Confidence: {{ (analysis.confidence_score * 100)|round|int }}%</span>
+              {% if dynamic_place and dynamic_place.visual_confidence %}
+                <span class="badge badge-teal num">Visual: {{ (dynamic_place.visual_confidence * 100)|round|int }}%</span>
+              {% endif %}
+            {% elif dynamic_place and dynamic_place.landmark_name %}
+              <span class="badge badge-teal num">Visual Confidence: {{ (dynamic_place.visual_confidence * 100)|round|int }}%</span>
+              <span class="badge">DB Match: Not in India Catalog</span>
+            {% else %}
+              <span class="badge">DB Match: Unavailable</span>
+            {% endif %}
+            {% if upload.exif_lat and upload.exif_lon %}
+              <span class="badge badge-success num">{{icon('pin',12)}} EXIF: {{ "%.4f"|format(upload.exif_lat) }}, {{ "%.4f"|format(upload.exif_lon) }}</span>
+            {% else %}
+              <span class="badge">No EXIF GPS</span>
+            {% endif %}
+          </div>
+
+          {% if active_dest %}
+            <p class="card-sub num" style="margin: 2px 0 8px;">
+              {{icon('pin',13)}} {{ active_dest.state }} &middot; {{ "%.4f"|format(active_dest.latitude) }}, {{ "%.4f"|format(active_dest.longitude) }}
+            </p>
+            <p class="card-desc" style="-webkit-line-clamp: 4;">{{ active_dest.description }}</p>
+            <div class="card-footer">
+              <a class="btn btn-primary" href="{{ url_for('destination_detail', dest_id=active_dest.id) }}">View travel guide</a>
+              <a class="btn btn-secondary" target="_blank" rel="noopener"
+                 href="https://www.google.com/maps/dir/?api=1&destination={{ active_dest.latitude }},{{ active_dest.longitude }}">
+                {{icon('nav',15)}} Google Maps
+              </a>
+            </div>
+          {% elif dynamic_place and dynamic_place.landmark_name %}
+            <p class="card-sub num" style="margin: 2px 0 8px;">
+              {{icon('pin',13)}}
+              {{ [dynamic_place.city, dynamic_place.district, dynamic_place.state, dynamic_place.country]|select|join(', ') }}
+              {% if dynamic_place.latitude is not none and dynamic_place.longitude is not none %}
+                &middot; {{ "%.4f"|format(dynamic_place.latitude) }}, {{ "%.4f"|format(dynamic_place.longitude) }}
+              {% endif %}
+            </p>
+            {% if dynamic_place.description %}
+              <p class="card-desc" style="-webkit-line-clamp: 4;">{{ dynamic_place.description }}</p>
+            {% endif %}
+            <div class="card-footer">
+              {% if dynamic_place.official_url %}
+                <a class="btn btn-primary" target="_blank" rel="noopener" href="{{ dynamic_place.official_url }}">{{icon('external',15)}} Location info</a>
+              {% endif %}
+              {% if dynamic_place.latitude is not none and dynamic_place.longitude is not none %}
+                <a class="btn btn-secondary" target="_blank" rel="noopener"
+                   href="https://www.google.com/maps/dir/?api=1&destination={{ dynamic_place.latitude }},{{ dynamic_place.longitude }}">
+                  {{icon('nav',15)}} Google Maps
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="meta-row" style="margin-bottom:8px;">
+            <h3 style="display:inline-flex;align-items:center;gap:7px;margin:0;">{{icon('globe',17)}} Explore the area</h3>
+            <span class="badge">{{ map_points|length }} pins</span>
+          </div>
+          <div id="travelMap" class="map-box" data-points='{{ map_points|tojson }}'></div>
+        </div>
+      </div>
+    </div>
+
+    {% set chart_spots = dynamic_place.dynamic_nearby_spots if (dynamic_place and dynamic_place.dynamic_nearby_spots) else [] %}
+    {% if chart_spots or ns.transit_flat %}
+    <div class="chart-card reveal-on-scroll">
+      <div class="chart-head">
+        <div>
+          <h3 style="margin:0;">Proximity Distance Overview</h3>
+          <p class="muted" style="margin:2px 0 0; font-size:0.82rem;">Straight-line km from recognized location (real retrieved distances)</p>
+        </div>
+        {% if chart_spots and ns.transit_flat %}
+        <div class="tabs" role="group" aria-label="Distance chart view">
+          <button type="button" class="tab active" aria-pressed="true" data-chart-tab="attractions">Attractions</button>
+          <button type="button" class="tab" aria-pressed="false" data-chart-tab="transit">Transit Stops</button>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if chart_spots %}
+      {% set max_sp_km = (chart_spots|map(attribute="distance_km")|reject("none")|max) or 1 %}
+      <div class="bars" data-chart-pane="attractions">
+        {% for sp in chart_spots[:8] %}
+          {% set dval = sp.distance_km or 0.1 %}
+          {% set pct = [[14, ((dval / max_sp_km) * 100)|round|int]|max, 100]|min %}
+          <div class="bar-wrap" title="{{ sp.name }}: {{ dval }} km">
+            <span class="bar-val">{{ dval }} km</span>
+            <div class="bar" style="height: {{ pct }}%;"></div>
+            <small>{{ sp.name }}</small>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if ns.transit_flat %}
+      {% set max_tr_km = (ns.transit_flat|map(attribute="distance_km")|reject("none")|max) or 1 %}
+      <div class="bars" data-chart-pane="transit" {% if chart_spots %}hidden{% endif %}>
+        {% for tr in ns.transit_flat[:8] %}
+          {% set dval = tr.distance_km or 0.1 %}
+          {% set pct = [[14, ((dval / max_tr_km) * 100)|round|int]|max, 100]|min %}
+          <div class="bar-wrap" title="{{ tr.name }} ({{ tr.category }}): {{ dval }} km">
+            <span class="bar-val">{{ dval }} km</span>
+            <div class="bar" style="height: {{ pct }}%;"></div>
+            <small>{{ tr.name }}</small>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="saas-sidebar" aria-label="Recognition summary">
+    <div class="card highlight">
+      {% if active_dest %}
+        {% set db_pct = (analysis.confidence_score * 100)|round|int %}
+        {% set db_offset = (125.6 * (1 - [1, [0, db_pct / 100]|max]|min))|round(1) %}
+        <h3>Database Match Confidence</h3>
+        <div class="conf-ring-row">
+          <svg class="conf-svg" viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="track" cx="24" cy="24" r="20"></circle>
+            <circle class="fill" cx="24" cy="24" r="20" stroke-dasharray="125.6" stroke-dashoffset="{{ db_offset }}"></circle>
+          </svg>
+          <div>
+            <h2 class="num" style="margin:0; font-size:1.75rem;" data-countup="{{ db_pct }}" data-suffix="%">{{ db_pct }}%</h2>
+            <small class="muted">Matched against India catalog</small>
+          </div>
+        </div>
+        {% if dynamic_place and dynamic_place.visual_confidence %}
+          <p class="muted" style="margin:10px 0 0; font-size:0.8rem;">Visual AI estimate: <strong class="num">{{ (dynamic_place.visual_confidence * 100)|round|int }}%</strong></p>
+        {% endif %}
+      {% elif dynamic_place and dynamic_place.landmark_name %}
+        {% set vis_pct = (dynamic_place.visual_confidence * 100)|round|int %}
+        {% set vis_offset = (125.6 * (1 - [1, [0, vis_pct / 100]|max]|min))|round(1) %}
+        <h3>Visual AI Confidence</h3>
+        <div class="conf-ring-row">
+          <svg class="conf-svg" viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="track" cx="24" cy="24" r="20"></circle>
+            <circle class="fill teal" cx="24" cy="24" r="20" stroke-dasharray="125.6" stroke-dashoffset="{{ vis_offset }}"></circle>
+          </svg>
+          <div>
+            <h2 class="num" style="margin:0; font-size:1.75rem;" data-countup="{{ vis_pct }}" data-suffix="%">{{ vis_pct }}%</h2>
+            <small class="muted">Model visual estimate (outside India DB)</small>
+          </div>
+        </div>
+      {% else %}
+        <h3>Recognition Status</h3>
+        <p class="muted" style="margin:0;">Confidence unavailable — please select the matching destination manually.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Location in numbers</h3>
+      <div class="nums">
+        <div><b>{{ attr_total }}</b><span>sights</span></div>
+        <div><b>{{ hotel_total }}</b><span>hotels</span></div>
+        <div><b>{{ ns.transit_total }}</b><span>transit</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Verification checklist</h3>
+      <div class="checklist">
+        <div class="check-row done"><span>&#10003; Gemini Vision AI</span><span>Active</span></div>
+        {% if active_dest %}
+          <div class="check-row done"><span>&#10003; India Catalog Match</span><span>ID #{{ active_dest.id }}</span></div>
+        {% elif dynamic_place and dynamic_place.verification_status == 'VERIFIED' %}
+          <div class="check-row done"><span>&#10003; Online Geo Verified</span><span>Coords</span></div>
+          <div class="check-row"><span>&#9675; 50-Place India DB</span><span>Outside</span></div>
+        {% else %}
+          <div class="check-row warn"><span>&#9675; Verification</span><span>Pending</span></div>
+        {% endif %}
+        {% if upload.exif_lat and upload.exif_lon %}
+          <div class="check-row done"><span>&#10003; Photo EXIF GPS</span><span>Present</span></div>
+        {% else %}
+          <div class="check-row"><span>&#9675; Photo EXIF GPS</span><span>Missing</span></div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</div>
+
+<section class="section-block">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('compass',13)}} Attractions</span>
+      <h2>Places you might like</h2>
+    </div>
+  </div>
+  {% if recommendations %}
+    <div class="grid-3">
+      {% for item in recommendations %}
+        {% set dest = item.destination %}
+        {% set rec = item.rec %}
+        <article class="card card-hover reveal-on-scroll" data-spotlight>
+          <div class="card-img-wrap">
+            <img class="card-img" src="{{ dest.image_url }}" alt="{{ dest.name }}" loading="lazy">
+          </div>
+          <div class="card-body">
+            <div class="meta-row">
+              <span class="badge badge-teal">{{ dest.category|capitalize }}</span>
+              <span class="star-badge">&#9733; {{ "%.1f"|format(dest.avg_rating) }}</span>
+            </div>
+            <h3 class="card-title">{{ dest.name }}</h3>
+            <p class="card-sub num">
+              {{ dest.state }}
+              {% if rec.distance_km is not none %}
+                &middot; {{ "%.1f"|format(rec.distance_km) }} km away
+              {% endif %}
+            </p>
+            <div class="score-bar-track">
+              <div class="score-bar-fill" style="width: {{ (rec.final_score * 100)|round|int }}%;"></div>
+            </div>
+            <div class="card-footer">
+              <span class="muted num" style="font-size: 0.78rem; font-weight:700;">Match: {{ (rec.final_score * 100)|round|int }}%</span>
+              <a class="btn-ghost" href="{{ url_for('destination_detail', dest_id=dest.id) }}">Explore {{icon('right',14)}}</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% elif dynamic_place and dynamic_place.dynamic_nearby_spots %}
+    <div class="grid-3">
+      {% for sp in dynamic_place.dynamic_nearby_spots %}
+        {% set cat_l = (sp.category or '')|lower %}
+        {% set pill_cls = 'badge-warn' if 'monument' in cat_l else ('badge-success' if 'park' in cat_l or 'natural' in cat_l else ('badge-lavender' if 'museum' in cat_l else ('badge-accent' if 'religious' in cat_l else 'badge-teal'))) %}
+        <article class="card card-hover reveal-on-scroll" data-spotlight>
+          <div class="card-img-wrap">
+            {% if sp.image_url %}
+              <img class="card-img" src="{{ sp.image_url }}" alt="{{ sp.name }}" loading="lazy">
+            {% else %}
+              <div class="img-placeholder">
+                {{icon('camera',26)}}
+                <span>Image unavailable &middot; {{ sp.category }}</span>
+              </div>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            <div class="meta-row">
+              <span class="badge {{ pill_cls }}">{{ sp.category }}</span>
+              {% if sp.distance_km is not none %}
+                <span class="badge num">{{ sp.distance_km }} km (straight-line)</span>
+              {% endif %}
+              {% if sp.rating is not none %}
+                <span class="star-badge">&#9733; {{ "%.1f"|format(sp.rating) }}{% if sp.review_count %} ({{ sp.review_count }}){% endif %}</span>
+              {% endif %}
+            </div>
+            <h3 class="card-title">{{ sp.name }}</h3>
+            <p class="card-desc">{{ sp.description }}</p>
+            {% if sp.opening_hours or sp.entry_fee %}
+              <p class="card-sub" style="margin-bottom:6px;">
+                {% if sp.opening_hours %}{{icon('clock',13)}} Hours: {{ sp.opening_hours }}{% endif %}
+                {% if sp.opening_hours and sp.entry_fee %} &middot; {% endif %}
+                {% if sp.entry_fee %}Entry: {{ sp.entry_fee }}{% endif %}
+              </p>
+            {% endif %}
+            {% if sp.image_credit %}
+              <p class="muted" style="font-size:0.75rem;margin:0 0 8px;">Photo: {{ sp.image_credit }}</p>
+            {% endif %}
+            <div class="card-footer">
+              {% if sp.wiki_url %}
+                <a class="btn-ghost" target="_blank" rel="noopener" href="{{ sp.wiki_url }}">Details {{icon('external',13)}}</a>
+              {% endif %}
+              <a class="btn-ghost" target="_blank" rel="noopener"
+                 href="https://www.openstreetmap.org/?mlat={{ sp.latitude }}&amp;mlon={{ sp.longitude }}#map=15/{{ sp.latitude }}/{{ sp.longitude }}">
+                {{icon('pin',13)}} View on Map
+              </a>
+              <a class="btn-ghost" target="_blank" rel="noopener"
+                 href="https://www.google.com/maps/dir/?api=1&destination={{ sp.latitude }},{{ sp.longitude }}">
+                {{icon('nav',13)}} Directions
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel">
+      <p class="muted" style="margin:0;">No nearby recommendations available yet for this photo.</p>
+    </div>
+  {% endif %}
+</section>
+
+{% if dynamic_place and not active_dest and dynamic_place.dynamic_hotels %}
+<section class="section-block">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('hotel',13)}} Hospitality</span>
+      <h2>Nearby Hotels Around {{ dynamic_place.landmark_name }}</h2>
+      <p class="muted" style="margin: 0;">Sorted nearest-first by straight-line distance &middot; OpenStreetMap &amp; Wikidata</p>
+    </div>
+  </div>
+  <div class="grid-3">
+    {% for h in dynamic_place.dynamic_hotels %}
+      <article class="card card-hover reveal-on-scroll" data-spotlight>
+        <div class="card-img-wrap">
+          {% if h.image_url %}
+            <img class="card-img" src="{{ h.image_url }}" alt="{{ h.name }}" loading="lazy">
+          {% else %}
+            <div class="img-placeholder">
+              {{icon('hotel',26)}}
+              <span>Property photo unavailable</span>
+            </div>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          <div class="meta-row">
+            <span class="badge badge-lavender">{{ h.category or 'Hotel' }}</span>
+            {% if h.stars %}
+              <span class="badge badge-warn">{{ h.stars }}&#9733; Official Class</span>
+            {% endif %}
+            <span class="badge num">{{ h.distance_km }} km ({{ h.distance_note or 'straight-line' }})</span>
+          </div>
+          <h3 class="card-title">{{ h.name }}</h3>
+          <p class="card-sub">{{icon('pin',12)}} {{ h.address }}</p>
+          {% if h.rating is not none %}
+            <p class="card-sub num" style="margin-bottom:8px;color:var(--ink);">
+              <strong>&#9733; {{ "%.1f"|format(h.rating) }} / {{ h.rating_scale or 5 }}</strong>
+              {% if h.review_count %} ({{ h.review_count }} guest reviews){% endif %}
+              {% if h.rating_source %} &middot; {{ h.rating_source }}{% endif %}
+            </p>
+          {% else %}
+            <p class="muted" style="font-size:0.82rem;margin:0 0 8px;">Rating unavailable &middot; Reviews unavailable</p>
+          {% endif %}
+          {% if h.review_summary %}
+            <p class="card-desc">{{ h.review_summary }}</p>
+          {% endif %}
+          {% if h.amenities %}
+            <div class="meta-row" style="margin-top:4px;">
+              {% for am in h.amenities[:5] %}
+                <span class="badge">{{ am }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if h.phone %}
+            <p class="muted num" style="font-size:0.78rem;margin:0 0 8px;">Phone: {{ h.phone }}</p>
+          {% endif %}
+          {% if h.image_credit %}
+            <p class="muted" style="font-size:0.75rem;margin:0 0 8px;">Photo: {{ h.image_credit }}</p>
+          {% endif %}
+          <div class="card-footer">
+            {% if h.website %}
+              <a class="btn-ghost" target="_blank" rel="noopener" href="{{ h.website }}">{{icon('external',13)}} Website</a>
+            {% endif %}
+            <a class="btn-ghost" target="_blank" rel="noopener"
+               href="https://www.openstreetmap.org/?mlat={{ h.lat }}&amp;mlon={{ h.lon }}#map=16/{{ h.lat }}/{{ h.lon }}">
+              {{icon('pin',13)}} View on Map
+            </a>
+            <a class="btn-ghost" target="_blank" rel="noopener"
+               href="https://www.google.com/maps/dir/?api=1&destination={{ h.lat }},{{ h.lon }}">
+              {{icon('nav',13)}} Directions
+            </a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if transport_data and transport_data.categories %}
+<section class="section-block">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('route',13)}} Transit Network</span>
+      <h2>Nearby Transportation Around {{ dynamic_place.landmark_name if (dynamic_place and not active_dest) else active_dest.name }}</h2>
+      <p class="muted" style="margin: 0;">
+        {% if transport_data.is_island %}
+          Island destination &mdash; ferry terminals prioritized. Distances are straight-line (water crossing required). Live schedules unavailable.
+        {% else %}
+          Categorized nearest transit stops, stations, and airports (straight-line distance). Live schedules unavailable.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% for cat in transport_data.categories %}
+    {% set cat_icon = 'ship' if cat.key == 'ferry' else ('plane' if cat.key == 'air' else ('train' if cat.key in ['rail', 'metro'] else 'bus')) %}
+    {% set cat_badge = 'badge-teal' if cat.key == 'ferry' else ('badge-warn' if cat.key == 'air' else ('badge-lavender' if cat.key in ['rail', 'metro'] else 'badge-accent')) %}
+    {% set max_dist = (cat["items"]|map(attribute="distance_km")|max) or 1 %}
+    <div class="transport-cat-head">
+      <h3 class="transport-cat-title">{{icon(cat_icon,18)}} {{ cat.heading }}</h3>
+      <span class="badge num">{{ cat["items"]|length }} nearest</span>
+    </div>
+    <div class="grid-3">
+      {% for t in cat["items"] %}
+        {% set dist_pct = [[12, ((t.distance_km / max_dist) * 100)|round|int]|max, 100]|min %}
+        <article class="card card-hover reveal-on-scroll" data-spotlight>
+          <div class="card-body">
+            <div class="meta-row">
+              <span class="badge {{ cat_badge }}">{{icon(cat_icon,12)}} {{ t.category }}</span>
+              <span class="badge num">{{ t.distance_km }} km ({{ t.distance_note or 'straight-line' }})</span>
+            </div>
+            <h4 class="card-title">{{ t.name }}</h4>
+            <p class="card-sub">{{ t.address }}</p>
+            <div class="dist-meter" title="Relative straight-line distance within {{ cat.heading }}">
+              <div class="dist-meter-track">
+                <div class="dist-meter-fill" style="width: {{ dist_pct }}%;"></div>
+              </div>
+            </div>
+            {% if t.code or t.routes or t.hours %}
+              <p class="card-sub num" style="margin-bottom:6px;color:var(--ink-secondary);">
+                {% if t.code %}Code: <strong>{{ t.code }}</strong>{% endif %}
+                {% if t.code and t.routes %} &middot; {% endif %}
+                {% if t.routes %}Routes: {{ t.routes }}{% endif %}
+                {% if t.hours %} &middot; Hours: {{ t.hours }}{% endif %}
+              </p>
+            {% else %}
+              <p class="muted" style="font-size:0.78rem;margin:0 0 8px;">Routes &amp; travel time unavailable (straight-line distance only)</p>
+            {% endif %}
+            <div class="card-footer">
+              <a class="btn-ghost" target="_blank" rel="noopener"
+                 href="https://www.openstreetmap.org/?mlat={{ t.lat }}&amp;mlon={{ t.lon }}#map=16/{{ t.lat }}/{{ t.lon }}">
+                {{icon('pin',13)}} View on Map
+              </a>
+              <a class="btn-ghost" target="_blank" rel="noopener"
+                 href="https://www.google.com/maps/dir/?api=1&destination={{ t.lat }},{{ t.lon }}">
+                {{icon('nav',13)}} Directions
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</section>
+{% elif dynamic_place and not active_dest and dynamic_place.dynamic_transit %}
+<section class="section-block">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('route',13)}} Connections</span>
+      <h2>Nearby Transport Around {{ dynamic_place.landmark_name }}</h2>
+      <p class="muted" style="margin: 0;">Verified live via OpenStreetMap &amp; Wikidata</p>
+    </div>
+  </div>
+  <div class="grid-3">
+    {% for t in dynamic_place.dynamic_transit %}
+      <article class="card card-hover" data-spotlight>
+        <div class="card-body">
+          <div class="meta-row">
+            <span class="badge badge-teal">{{ t.category or 'Transit' }}</span>
+            <span class="badge badge-accent num">{{ t.distance_km }} km</span>
+          </div>
+          <h3 class="card-title">{{ t.name }}</h3>
+          <p class="card-sub">{{ t.address }}</p>
+          <div class="card-footer">
+            <a class="btn-ghost" target="_blank" rel="noopener"
+               href="https://www.google.com/maps/dir/?api=1&destination={{ t.lat }},{{ t.lon }}">{{icon('nav',13)}} Directions</a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if dest_bundle and dest_bundle.nearby_spots %}
+<section class="section-block">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('star',13)}} Local Sights</span>
+      <h2>Famous Sights Around {{ active_dest.name }}</h2>
+      <p class="muted num" style="margin: 0;">
+        {{ dest_bundle.hotels|length }} Hotels &middot; {{ dest_bundle.pure_veg_count }} Pure Veg &middot; {{ dest_bundle.non_veg_count }} Non-Veg &middot; {{ dest_bundle.transit_routes|length }} Bus/Rail Hubs available in full guide
+      </p>
+    </div>
+    <a class="btn btn-dark" href="{{ url_for('destination_detail', dest_id=active_dest.id) }}">{{icon('hotel',16)}} Hotels, Food &amp; Buses {{icon('right',15)}}</a>
+  </div>
+
+  <div class="grid-3">
+    {% for sp in dest_bundle.nearby_spots %}
+      <article class="card card-hover reveal-on-scroll" data-spotlight>
+        <div class="card-img-wrap">
+          <img class="card-img" src="{{ sp.image_url or active_dest.image_url }}" alt="{{ sp.name }}" loading="lazy">
+        </div>
+        <div class="card-body">
+          <div class="meta-row">
+            <span class="badge badge-teal">{{ sp.category }}</span>
+            <span class="badge badge-accent num">{{ sp.distance_km }} km &middot; {{ sp.travel_time }}</span>
+          </div>
+          <h3 class="card-title">{{ sp.name }}</h3>
+          <p class="card-desc">{{ sp.description }}</p>
+          <div class="card-footer">
+            <a class="btn-ghost" target="_blank" rel="noopener"
+               href="https://www.google.com/maps/search/?api=1&query={{ (sp.name ~ ', ' ~ active_dest.state)|urlencode }}">
+              {{icon('pin',13)}} View on Map
+            </a>
+            <a class="btn-ghost" target="_blank" rel="noopener"
+               href="https://www.google.com/maps/dir/?api=1&destination={{ sp.latitude }},{{ sp.longitude }}">
+              {{icon('nav',13)}} Directions
+            </a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Explore Destinations — Destinex AI{% endblock %}
+
+{% block full_bleed_top %}
+{% set featured = popular_hubs %}
+{% include "explore.html" %}
+{% endblock %}
+
+{% block content %}
+<dialog id="quickDialog" aria-labelledby="quickTitle">
+  <form method="dialog"><button class="icon-close-btn" aria-label="Close">{{icon('close',17)}}</button></form>
+  <span class="eyebrow">{{icon('camera',13)}} Instant Photo Search</span>
+  <h2 id="quickTitle" style="margin-bottom:16px;">Identify a place</h2>
+  {% include "photo.html" %}
+</dialog>
+
+{% if recent_items %}
+<section class="section-block reveal-on-scroll">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('clock',13)}} Discovery Log</span>
+      <h2>Recent Photo Matches</h2>
+    </div>
+    <a class="btn btn-secondary" href="{{ url_for('upload') }}">{{icon('upload',16)}} New Upload</a>
+  </div>
+  <div class="grid-3">
+    {% for item in recent_items %}
+      <a class="card card-hover reveal-on-scroll" href="{{ url_for('recommendations', analysis_id=item.analysis.id) if item.analysis else url_for('dashboard') }}">
+        <div class="card-img-wrap">
+          <img class="card-img" src="{{ item.upload.file_path }}" alt="Uploaded photo" loading="lazy">
+        </div>
+        <div class="card-body">
+          <div class="meta-row">
+            <span class="badge badge-accent num">
+              {{ ((item.analysis.confidence_score * 100)|round|int) if item.analysis else 0 }}% match
+            </span>
+            {% if item.destination %}
+              <span class="badge badge-teal">{{ item.destination.category|capitalize }}</span>
+            {% endif %}
+          </div>
+          <h3 class="card-title">{{ item.destination.name if item.destination else "Pending Confirmation" }}</h3>
+          <p class="card-sub">{{ item.destination.state if item.destination else "Tap to view details or confirm" }}</p>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if friend_activities %}
+<section class="section-block reveal-on-scroll">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">{{icon('users',13)}} Travel Circle</span>
+      <h2>Friend Activity</h2>
+    </div>
+    <a class="btn btn-secondary" href="{{ url_for('friends') }}">View circle {{icon('right',16)}}</a>
+  </div>
+  <div class="pastel-rows">
+    {% set chip_colors = ['#FDE68A', '#BFDBFE', '#DDD6FE', '#BBF7D0', '#FED7AA'] %}
+    {% for entry in friend_activities %}
+      <div class="pastel-row">
+        <div class="person">
+          <span class="p-avatar">{{ (entry.user.username[0]|upper) if entry.user else "F" }}</span>
+          <div>
+            <b>{{ entry.user.username if entry.user else "Friend" }} &middot; {{ entry.activity.activity_type }}</b>
+            <small>{{ entry.activity.details }}</small>
+          </div>
+        </div>
+        {% if entry.destination %}
+          <a class="pastel-chip" style="background:{{ chip_colors[loop.index0 % 5] }};" href="{{ url_for('destination_detail', dest_id=entry.destination.id) }}">
+            {{ entry.destination.name }} &rarr;
+          </a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

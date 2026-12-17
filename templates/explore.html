@@ -1,0 +1,261 @@
+<script defer src="/static/js/qrcode.min.js"></script>
+<section class="travel-hero" aria-label="Destinex AI Travel Discovery">
+  {% for id,title in [('dal_lake','Dal Lake, Kashmir'),('alleppey','Alleppey, Kerala'),('amber_fort','Amber Fort, Rajasthan'),('athirappilly','Athirappilly, Kerala')] %}
+    <img class="scene {{ 'current' if loop.first }}" src="/static/images/destinations/{{id}}.jpg" alt="{{title}}" data-title="{{title}}" fetchpriority="{{ 'high' if loop.first else 'low' }}">
+  {% endfor %}
+
+  <svg class="topo-bg-svg" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M-40 580 C 260 440, 480 650, 820 480 C 1080 350, 1260 460, 1480 340" fill="none" stroke="#F59E0B" stroke-width="1.2" opacity="0.45"/>
+    <path d="M-40 640 C 310 510, 560 700, 920 530 C 1150 420, 1310 510, 1480 410" fill="none" stroke="#E8F3EF" stroke-width="1" opacity="0.35"/>
+    <path class="ai-flow-line" d="M120 180 Q 460 90 740 260 T 1340 180" fill="none" stroke="#F59E0B" stroke-width="1.6"/>
+    <circle cx="120" cy="180" r="5" fill="#F59E0B"/>
+    <circle cx="740" cy="260" r="6" fill="#E8F3EF"/>
+    <circle cx="1340" cy="180" r="5" fill="#F59E0B"/>
+  </svg>
+
+  <div class="container hero-center">
+    <span class="hero-eyebrow">{{icon('spark',14)}} Destinex AI &middot; Visual Travel Intelligence</span>
+    <h1>Every photo has a<br><em>destination.</em></h1>
+    <p class="hero-sub">Upload a landmark photograph to identify its location, verify geographical coordinates, and explore nearby sights, stays, and transit connections.</p>
+
+    <div class="hero-ctas">
+      {% if request.endpoint == 'dashboard' %}
+        <button class="btn btn-mint" id="quick" type="button">{{icon('camera',18)}} Upload photo {{icon('right',16)}}</button>
+      {% else %}
+        <a class="btn btn-mint" href="{{url_for('upload') if g.current_user else url_for('login', next=url_for('upload'))}}">{{icon('camera',18)}} Upload photo {{icon('right',16)}}</a>
+      {% endif %}
+      <a class="btn btn-hero-glass" href="#explore">{{icon('compass',17)}} Explore Atlas</a>
+      <button class="btn btn-hero-glass" id="openQrBtn" type="button">{{icon('qr',17)}} Scan QR</button>
+    </div>
+
+    <div class="hero-trust-strip">
+      <div class="trust-tile">
+        {{icon('camera',20)}}
+        <strong>Gemini Vision AI</strong>
+        <span>Global landmark scan</span>
+      </div>
+      <div class="trust-tile">
+        {{icon('shield',20)}}
+        <strong>Geo Verification</strong>
+        <span>EXIF &amp; OpenStreetMap</span>
+      </div>
+      <div class="trust-tile">
+        {{icon('route',20)}}
+        <strong>Curated + Live</strong>
+        <span>50 Guides &amp; Worldwide</span>
+      </div>
+    </div>
+
+    <div class="scene-nav">
+      <div class="dots">{% for i in range(4) %}<button type="button" aria-label="Show image {{i+1}}" aria-pressed="{{'true' if not i else 'false'}}"></button>{% endfor %}</div>
+      <span aria-live="polite">{{icon('pin',14)}} <b id="place">Dal Lake, Kashmir</b></span>
+      <button class="glass" type="button" aria-label="Previous image" data-step="-1">{{icon('left',15)}}</button>
+      <button class="glass" type="button" aria-label="Next image" data-step="1">{{icon('right',15)}}</button>
+    </div>
+  </div>
+</section>
+
+<section id="collections" class="collections-band" aria-label="Curated travel collections">
+  <div class="container">
+    <div class="section-head reveal-on-scroll">
+      <div>
+        <span class="eyebrow">{{icon('compass',13)}} Curated Collections</span>
+        <h2>Explore by landscape &amp; region</h2>
+      </div>
+      <a class="btn btn-secondary" href="#explore">View all guides {{icon('right',15)}}</a>
+    </div>
+
+    <div class="collections-bento">
+      <a class="bento-card wide reveal-on-scroll" href="#explore" data-collection-region="North">
+        <img src="/static/images/destinations/taj_mahal.jpg" alt="Northern Heritage & Monuments" loading="lazy">
+        <span class="bento-tag">North India</span>
+        <h3>Imperial Forts, Palaces &amp; Ghats</h3>
+        <p>Agra, Jaipur, Varanasi, Delhi, and timeless Mughal architecture.</p>
+      </a>
+
+      <a class="bento-card wide reveal-on-scroll" href="#explore" data-collection-region="South">
+        <img src="/static/images/destinations/alleppey.jpg" alt="Southern Backwaters & Temples" loading="lazy">
+        <span class="bento-tag">South India</span>
+        <h3>Sacred Temples, Hills &amp; Backwaters</h3>
+        <p>Tirumala, Hampi, Munnar, Coorg, and tranquil coastal waterways.</p>
+      </a>
+
+      <a class="bento-card compact reveal-on-scroll" href="#explore" data-collection-region="North">
+        <img src="/static/images/destinations/manali.jpg" alt="Himalayan Escapes" loading="lazy">
+        <span class="bento-tag">Mountains</span>
+        <h3>Himalayan Peaks &amp; Valleys</h3>
+        <p>Manali, Shimla, Ladakh, and alpine passes.</p>
+      </a>
+
+      <a class="bento-card compact reveal-on-scroll" href="#explore" data-collection-region="West">
+        <img src="/static/images/destinations/baga_beach.jpg" alt="Western Coasts" loading="lazy">
+        <span class="bento-tag">West Coast</span>
+        <h3>Beaches, Caves &amp; Citadels</h3>
+        <p>Goa shores, Ellora caves, and Mumbai heritage.</p>
+      </a>
+
+      <a class="bento-card compact reveal-on-scroll" href="#explore" data-collection-region="East">
+        <img src="/static/images/destinations/araku.jpg" alt="Eastern Valleys" loading="lazy">
+        <span class="bento-tag">East India</span>
+        <h3>Valleys, Waterfalls &amp; Sanctuaries</h3>
+        <p>Araku Valley, Konark, Darjeeling, and Kaziranga.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="emerald-band" aria-label="AI workflow pipeline">
+  <div class="container">
+    <div class="section-head reveal-on-scroll">
+      <div>
+        <span class="eyebrow">{{icon('spark',13)}} Visual Intelligence Pipeline</span>
+        <h2>From photograph to verified journey guide</h2>
+      </div>
+      <a class="btn btn-mint" href="{{url_for('upload') if g.current_user else url_for('login', next=url_for('upload'))}}">{{icon('camera',16)}} Try Photo Scan</a>
+    </div>
+
+    <div class="grid-3">
+      <div class="workflow-slide-card reveal-on-scroll">
+        <span class="bento-tag">Step 01</span>
+        <h3>Photo &amp; EXIF Extraction</h3>
+        <p>Securely accepts JPG, PNG, WebP uploads or public links while reading embedded GPS coordinates when available.</p>
+      </div>
+      <div class="workflow-slide-card reveal-on-scroll">
+        <span class="bento-tag">Step 02</span>
+        <h3>Gemini Vision &amp; Verification</h3>
+        <p>Evaluates visual landmarks and text worldwide, cross-checking coordinates against OpenStreetMap Nominatim &amp; Wikipedia.</p>
+      </div>
+      <div class="workflow-slide-card reveal-on-scroll">
+        <span class="bento-tag">Step 03</span>
+        <h3>Attractions, Stays &amp; Transit</h3>
+        <p>Plots interactive Leaflet markers alongside verified nearby sights, hotels, and categorized bus, rail, ferry, and airport hubs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slider-section" aria-label="Destinex AI capabilities">
+  <div class="container">
+    <div class="section-head reveal-on-scroll">
+      <div>
+        <span class="eyebrow">{{icon('compass',13)}} Interactive Capabilities</span>
+        <h2>Built for modern visual travelers</h2>
+      </div>
+      <div class="slider-controls">
+        <button id="slidePrev" class="slide-ctrl-btn" type="button" aria-label="Previous feature card">{{icon('left',16)}}</button>
+        <button id="slideNext" class="slide-ctrl-btn" type="button" aria-label="Next feature card">{{icon('right',16)}}</button>
+      </div>
+    </div>
+
+    <div id="featureSliderTrack" class="slider-track" tabindex="0" aria-label="Scrollable feature showcase">
+      <article class="slide-card">
+        <div class="slide-card-icon" style="background:var(--accent-soft);">{{icon('camera',20)}}</div>
+        <h3>Visual Landmark Recognition</h3>
+        <p>Analyzes monuments, architecture, street signage, and natural wonders directly from uploaded photos or links.</p>
+        <a class="btn-ghost" href="{{url_for('upload') if g.current_user else url_for('login', next=url_for('upload'))}}">Try photo search {{icon('right',14)}}</a>
+      </article>
+
+      <article class="slide-card">
+        <div class="slide-card-icon" style="background:var(--teal-soft);color:var(--teal);">{{icon('shield',20)}}</div>
+        <h3>EXIF &amp; Coordinate Verification</h3>
+        <p>Cross-checks embedded EXIF or device GPS against OpenStreetMap Nominatim &amp; Wikipedia before mapping.</p>
+        <a class="btn-ghost" href="{{url_for('upload') if g.current_user else url_for('login', next=url_for('upload'))}}">Verify location {{icon('right',14)}}</a>
+      </article>
+
+      <article class="slide-card">
+        <div class="slide-card-icon" style="background:var(--pastel-amber-bg);color:#b45309;">{{icon('globe',20)}}</div>
+        <h3>India Atlas &amp; Global Coverage</h3>
+        <p>Matches 50 curated Indian destinations natively while resolving international landmarks cleanly outside India.</p>
+        <a class="btn-ghost" href="#explore">Browse 50 guides {{icon('right',14)}}</a>
+      </article>
+
+      <article class="slide-card">
+        <div class="slide-card-icon" style="background:var(--pastel-blue-bg);color:#1d4ed8;">{{icon('pin',20)}}</div>
+        <h3>Authentic Sights &amp; Stays</h3>
+        <p>Surfaces nearby attractions with Wikimedia imagery and nearby hotels sorted nearest-first by distance.</p>
+        <a class="btn-ghost" href="#explore">Explore places {{icon('right',14)}}</a>
+      </article>
+
+      <article class="slide-card">
+        <div class="slide-card-icon" style="background:var(--pastel-green-bg);color:var(--veg);">{{icon('route',20)}}</div>
+        <h3>Multi-Modal Transit Discovery</h3>
+        <p>Organizes bus stops, metro stations, railway junctions, island ferry terminals, and airports by distance.</p>
+        <a class="btn-ghost" href="{{url_for('upload') if g.current_user else url_for('login', next=url_for('upload'))}}">Find transit {{icon('right',14)}}</a>
+      </article>
+
+      <article class="slide-card">
+        <div class="slide-card-icon" style="background:var(--pastel-lavender-bg);color:#5b21b6;">{{icon('users',20)}}</div>
+        <h3>Travel Circle Recommendations</h3>
+        <p>Connect with friends to incorporate visited places and peer reviews into your personalized results.</p>
+        <a class="btn-ghost" href="{{ url_for('friends') if g.current_user else url_for('login', next=url_for('friends')) }}">View circle {{icon('right',14)}}</a>
+      </article>
+    </div>
+
+    <div id="slideDots" class="slider-dots" aria-label="Feature slides">
+      {% for i in range(6) %}
+        <button type="button" class="slider-dot" aria-label="Slide {{i+1}}" aria-pressed="{{'true' if loop.first else 'false'}}"></button>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="explore">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">{{icon('globe',13)}} Curated Directory</span>
+        <h2>Explore destinations</h2>
+      </div>
+      <label class="finder">{{icon('search',16)}}<input type="search" id="directorySearch" aria-label="Search destinations" placeholder="Search places, states or categories"></label>
+    </div>
+    <div class="filter-row">
+      <div class="regions" role="group" aria-label="Region">
+      {% for region in ['All','North','South','East','West'] %}
+        <button type="button" class="seg-btn {{'active' if loop.first}}" data-region-filter="{{region}}">{% if loop.first %}{{icon('grid',14)}} All regions{% else %}{{region}} India{% endif %}</button>
+      {% endfor %}
+      </div>
+      <span class="badge num" id="directoryCountLabel" aria-live="polite"></span>
+    </div>
+    <div class="places">
+    {% for dest in featured %}
+      <article data-region-card="{{dest.region}}" data-search-text="{{dest.name}} {{dest.state}} {{dest.category}} {{dest.region}}" data-key="{{dest.id}}">
+        <a href="{{url_for('destination_detail',dest_id=dest.id)}}" {% if not g.current_user %}data-summary="{{dest.description}}" aria-haspopup="dialog"{% endif %}>
+          <div class="card-img-wrap"><img class="card-img" src="{{dest.image_url}}" loading="lazy" alt="{{dest.name}}"></div>
+          <div class="place-line"><h3>{{dest.name}}</h3><strong><i>&#9733;</i> {{'%.1f'|format(dest.avg_rating)}}</strong></div>
+          <div class="location">{{icon('pin',14)}} {{dest.state}} &middot; {{dest.category|capitalize}}</div>
+          <small>{{dest.best_season}}</small>
+        </a>
+        <button type="button" class="save" aria-label="Save {{dest.name}}" aria-pressed="false">{{icon('heart',17)}}</button>
+      </article>
+    {% endfor %}
+    </div>
+    <div class="center">
+      <p id="nothing" class="muted" hidden></p>
+      <button id="reset" type="button" hidden class="btn btn-secondary">Show all regions</button>
+      <button id="toggleAllCardsBtn" type="button" class="btn btn-secondary">View all destinations</button>
+    </div>
+  </div>
+</section>
+
+{% if not g.current_user %}
+<dialog id="previewPlace" aria-labelledby="previewTitle">
+  <form method="dialog"><button class="save" aria-label="Close">{{icon('close',17)}}</button></form>
+  <img alt="">
+  <div class="card-body">
+    <span class="badge badge-teal" style="align-self:flex-start;margin-bottom:8px;"></span>
+    <h2 id="previewTitle"></h2>
+    <p class="muted" style="margin:8px 0 12px;"></p>
+    <strong style="display:block;font-size:0.86rem;color:var(--ink);margin-bottom:16px;"></strong>
+    <a class="btn btn-primary">Sign in for the full guide {{icon('right',16)}}</a>
+  </div>
+</dialog>
+{% endif %}
+
+<dialog id="qrModal" aria-labelledby="qrTitle">
+  <form method="dialog" style="float:right;"><button class="icon-close-btn" aria-label="Close">{{icon('close',17)}}</button></form>
+  <span class="eyebrow">{{icon('qr',13)}} Mobile Companion</span>
+  <h2 id="qrTitle">Open on your phone</h2>
+  <p class="muted">Scan to sign in on mobile. Your phone must be able to reach this address.</p>
+  <div id="qrBox"></div>
+  <form method="dialog"><button class="btn btn-secondary">Close</button></form>
+</dialog>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" width="260" height="56" fill="none">
+  <rect x="4" y="4" width="48" height="48" rx="14" fill="#0F172A"/>
+  <path d="M18 15H28.5C36.508 15 43 21.119 43 28.667C43 36.215 36.508 41 28.5 41H18V15Z" stroke="#6366F1" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M18 34L27 26L32.5 29.2L39.5 21" stroke="#F8FAFC" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="27" cy="26" r="2.2" fill="#F8FAFC"/>
+  <circle cx="39.5" cy="21" r="2.6" fill="#6366F1" stroke="#F8FAFC" stroke-width="1.4"/>
+  <text x="64" y="35" fill="#0F172A" font-family="Inter, Plus Jakarta Sans, system-ui, sans-serif" font-size="24" font-weight="800" letter-spacing="-0.8">Destinex <tspan fill="#4F46E5">AI</tspan></text>
+</svg>

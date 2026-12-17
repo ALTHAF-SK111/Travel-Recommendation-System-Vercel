@@ -1,0 +1,168 @@
+<div id="destinexChatbotRoot" class="dx-chatbot" data-history-url="{{ url_for('chatbot_history') }}" data-message-url="{{ url_for('chatbot_message') }}" data-transcribe-url="{{ url_for('chatbot_transcribe') }}" data-tts-url="{{ url_for('chatbot_tts') }}" data-clear-url="{{ url_for('chatbot_clear') }}">
+  <section id="dxChatPanel" class="dx-chat-panel" role="dialog" aria-modal="false" aria-labelledby="dxChatTitle" hidden>
+    <header class="dx-chat-header">
+      <div class="dx-chat-brand">
+        <span class="dx-chat-logo-wrap" aria-hidden="true">
+          <img src="/static/brand/destinex-mark.svg" alt="" width="22" height="22">
+        </span>
+        <div class="dx-chat-title-group">
+          <h2 id="dxChatTitle" class="dx-chat-title">Destinex AI Travel Assistant</h2>
+          <p class="dx-chat-subtitle">
+            <span class="dx-status-dot" aria-hidden="true"></span>
+            <span>Multilingual Voice &amp; Navigation</span>
+          </p>
+        </div>
+      </div>
+      <div class="dx-chat-controls">
+        <button id="dxChatVoiceToggle" class="dx-icon-btn dx-voice-toggle" type="button" aria-pressed="true" title="Voice responses ON (click to mute)" aria-label="Toggle voice responses">
+          <svg class="dx-vol-on" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg class="dx-vol-off" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="22" y1="9" x2="16" y2="15"/>
+            <line x1="16" y1="9" x2="22" y2="15"/>
+          </svg>
+        </button>
+        <button id="dxChatClearBtn" class="dx-icon-btn" type="button" title="Clear conversation" aria-label="Clear conversation">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>
+          </svg>
+        </button>
+        <button id="dxChatMinBtn" class="dx-icon-btn" type="button" title="Minimize assistant" aria-label="Minimize assistant">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 12h14"/>
+          </svg>
+        </button>
+        <button id="dxChatCloseBtn" class="dx-icon-btn" type="button" title="Close assistant" aria-label="Close assistant">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M6 6l12 12M6 18L18 6"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="dx-chat-toolbar">
+      <div class="dx-lang-wrap">
+        <label for="dxChatLang" class="dx-lang-label">Language</label>
+        <select id="dxChatLang" class="dx-lang-select" aria-label="Preferred response language">
+          <option value="auto">Auto-detect</option>
+          <option value="en">English</option>
+          <option value="te">తెలుగు (Telugu)</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="kn">ಕನ್ನಡ (Kannada)</option>
+          <option value="ml">മലയാളം (Malayalam)</option>
+          <option value="bn">বাংলা (Bengali)</option>
+          <option value="mr">मराठी (Marathi)</option>
+          <option value="gu">ગુજરાતી (Gujarati)</option>
+        </select>
+      </div>
+      <span id="dxChatConfigBadge" class="dx-config-badge" hidden>API setup pending</span>
+    </div>
+
+    <div id="dxChatMessages" class="dx-chat-messages" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+      <div id="dxChatWelcome" class="dx-chat-welcome">
+        <div class="dx-welcome-badge">Sarvam AI Voice &amp; Travel Companion</div>
+        <p class="dx-welcome-text">
+          Namaste! Ask about destinations, itineraries, or budgets, tap the microphone to speak in English, తెలుగు, हिन्दी, தமிழ், ಕನ್ನಡ, or മലയാളം, or ask me to open any page like Home, Login, Dashboard, or Trip Planning.
+        </p>
+        <div id="dxChatStarters" class="dx-starters" aria-label="Suggested conversation starters">
+          <button type="button" class="dx-starter-chip" data-prompt="Suggest a 3-day budget trip itinerary for Coorg with local food tips.">3-day budget Coorg trip</button>
+          <button type="button" class="dx-starter-chip" data-prompt="Open home page">Open home page</button>
+          <button type="button" class="dx-starter-chip" data-prompt="Take me to trip planning">Take me to trip planning</button>
+          <button type="button" class="dx-starter-chip" data-prompt="హైదరాబాద్‌లో 2 రోజుల పర్యటనకు మంచి ప్రదేశాలు మరియు స్థానిక ఆహారం చెప్పండి.">తెలుగులో హైదరాబాద్ గైడ్</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="dxChatTyping" class="dx-chat-typing" hidden aria-hidden="true">
+      <span class="dx-typing-avatar">
+        <img src="/static/brand/destinex-mark.svg" alt="" width="14" height="14">
+      </span>
+      <span class="dx-typing-dots">
+        <span></span><span></span><span></span>
+      </span>
+      <span class="dx-typing-label">Preparing travel guidance...</span>
+    </div>
+
+    <div id="dxSpeakingBar" class="dx-speaking-bar" hidden>
+      <div class="dx-speaking-info">
+        <span id="dxSpeakingSpinner" class="dx-speak-gen-spinner" aria-hidden="true" hidden></span>
+        <span id="dxEqBars" class="dx-eq-bars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span id="dxSpeakingStatus" class="dx-speaking-status">Speaking...</span>
+      </div>
+      <div class="dx-speaking-actions">
+        <button id="dxSpeakPauseBtn" class="dx-speak-ctrl-btn" type="button" title="Pause voice" aria-label="Pause voice playback">Pause</button>
+        <button id="dxSpeakStopBtn" class="dx-speak-ctrl-btn dx-speak-stop-btn" type="button" title="Stop speaking" aria-label="Stop speaking">Stop</button>
+      </div>
+    </div>
+
+    <div id="dxChatError" class="dx-chat-error" role="alert" hidden></div>
+
+    <form id="dxChatForm" class="dx-chat-form" novalidate>
+      <div id="dxVoiceBar" class="dx-voice-bar" hidden>
+        <div class="dx-voice-status">
+          <span id="dxRecDot" class="dx-rec-dot" aria-hidden="true"></span>
+          <span id="dxVoiceStatusText" class="dx-voice-label">Listening...</span>
+          <span id="dxVoiceTimer" class="dx-voice-timer">00:00</span>
+        </div>
+        <canvas id="dxVoiceWave" class="dx-voice-wave" width="132" height="28" aria-hidden="true"></canvas>
+        <div class="dx-voice-actions">
+          <button id="dxVoiceCancelBtn" class="dx-voice-cancel-btn" type="button" title="Cancel recording" aria-label="Cancel voice recording">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M6 18L18 6"/>
+            </svg>
+          </button>
+          <button id="dxVoiceStopBtn" class="dx-voice-stop-btn" type="button" title="Stop and transcribe" aria-label="Stop recording and transcribe">
+            <svg class="dx-stop-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+            </svg>
+            <span class="dx-voice-spinner" aria-hidden="true" hidden></span>
+          </button>
+        </div>
+      </div>
+
+      <div id="dxInputRow" class="dx-input-row">
+        <textarea
+          id="dxChatInput"
+          class="dx-chat-input"
+          rows="1"
+          maxlength="1000"
+          placeholder="Ask, speak, or say 'Open login page'..."
+          aria-label="Message Destinex AI Travel Assistant"
+        ></textarea>
+        <button id="dxChatMicBtn" class="dx-mic-btn" type="button" title="Voice input (Sarvam Speech-to-Text)" aria-label="Start voice input">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+        </button>
+        <button id="dxChatSendBtn" class="dx-send-btn" type="submit" aria-label="Send message">
+          <svg class="dx-send-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+          </svg>
+          <span class="dx-send-spinner" aria-hidden="true" hidden></span>
+        </button>
+      </div>
+      <div class="dx-input-meta">
+        <span>Mic &amp; page navigation ready &middot; Enter to send</span>
+        <span id="dxChatCharCount" class="dx-char-count">0 / 1000</span>
+      </div>
+    </form>
+  </section>
+
+  <button id="dxChatLauncher" class="dx-chat-launcher" type="button" aria-label="Open Destinex AI Travel Assistant" aria-expanded="false" aria-controls="dxChatPanel">
+    <span class="dx-launcher-icon" aria-hidden="true">
+      <img src="/static/brand/destinex-mark.svg" alt="" width="22" height="22">
+    </span>
+    <span class="dx-launcher-text">Travel Assistant</span>
+    <span id="dxChatLauncherBadge" class="dx-launcher-dot" aria-hidden="true"></span>
+  </button>
+</div>

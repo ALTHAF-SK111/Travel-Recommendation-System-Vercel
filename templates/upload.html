@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Upload Photo — Destinex AI{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Explore</a>
+  <span>/</span>
+  <strong style="color: var(--ink);">Upload Photo</strong>
+</nav>
+
+<div class="spread">
+  <aside class="postcard" style="background-image:url('/static/images/destinations/taj_mahal.jpg')">
+    <span class="badge" style="align-self:flex-start;margin-bottom:12px;background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.3);">{{icon('spark',14)}} Destinex AI Vision</span>
+    <h2 style="color:#fff;font-size:clamp(1.6rem,2.4vw,2.1rem);margin-bottom:8px;">Identify any landmark from a single frame.</h2>
+    <span>{{icon('pin',17)}} Agra, Uttar Pradesh &mdash; Featured Discovery</span>
+  </aside>
+
+  <div class="card" data-spotlight>
+    <div class="card-body" style="padding: clamp(22px, 3vw, 34px);">
+      <span class="eyebrow">{{icon('camera',14)}} AI Photo Search</span>
+      <h1>Where was this taken?</h1>
+      <p class="muted" style="margin-bottom: 22px;">
+        Upload an image or link a public photograph. Destinex AI identifies landmarks worldwide, matches 50 curated Indian destinations, and retrieves nearby sights, hotels, and transit.
+      </p>
+
+      {% include "photo.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}

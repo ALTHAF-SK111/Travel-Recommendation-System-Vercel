@@ -1,0 +1,204 @@
+{% from "icons.html" import icon %}
+{% set home=url_for('dashboard' if g.current_user else 'index') %}
+{% set is_hero_page = request.endpoint in ['index', 'dashboard'] %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0F766E">
+<meta name="description" content="Destinex AI — AI-powered photo location identification, coordinate verification, and travel discovery.">
+<title>{% block title %}Destinex AI — Visual Travel Intelligence{% endblock %}</title>
+<link rel="icon" href="/static/favicon.ico" sizes="any">
+<link rel="icon" href="/static/brand/destinex-mark.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/brand/destinex-mark-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/brand/destinex-mark-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/brand/apple-touch-icon.png">
+<link rel="manifest" href="/static/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/journey.css">
+<link rel="stylesheet" href="/static/css/chatbot.css">
+{% if map_points is defined %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endif %}
+<script defer src="/static/js/script.js"></script>
+<script defer src="/static/js/chatbot.js"></script>
+</head>
+<body class="{% if is_hero_page %}has-hero {% endif %}{{request.endpoint}}" data-account="{{g.current_user.id if g.current_user else 'guest'}}">
+<div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header topbar">
+  <div class="container nav-bar">
+    <a class="brand" href="{{home}}" aria-label="Destinex AI Home">
+      <img class="brand-logo-img logo-on-light" src="/static/brand/destinex-logo-light.svg" alt="Destinex AI">
+      <img class="brand-logo-img logo-on-dark" src="/static/brand/destinex-logo-dark.svg" alt="Destinex AI">
+    </a>
+    <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu" aria-controls="navLinks" aria-expanded="false">☰</button>
+    <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+      <div class="nav-group">
+        <a class="nav-link discover" href="{{home}}#explore">{{icon('compass',16)}} Explore</a>
+        <button class="nav-link" id="help" type="button">{{icon('info',16)}} How it works</button>
+        <a class="nav-link saved" href="{{home}}#saved">{{icon('heart',16)}} Saved</a>
+        {% if g.current_user %}
+          <a class="nav-link {{ 'active-route' if request.endpoint == 'friends' }}" href="/friends">{{icon('users',16)}} Friends</a>
+        {% endif %}
+      </div>
+
+      <div class="nav-utility">
+        <a class="nav-pill-search" href="{{home}}#explore">{{icon('search',14)}} Search guides</a>
+        {% if g.current_user %}
+          <div class="profile-menu-wrap">
+            <button id="profileMenuBtn" class="nav-avatar account" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profileDropdown">
+              <span class="avatar-circle">{{ g.current_user.username[0]|upper }}</span>
+              <span>{{ g.current_user.username }}</span>
+            </button>
+            <div id="profileDropdown" class="profile-dropdown" role="menu" hidden>
+              <a class="dropdown-item" role="menuitem" href="/profile">{{icon('user',15)}} Profile &amp; Preferences</a>
+              <a class="dropdown-item" role="menuitem" href="/upload">{{icon('camera',15)}} Upload Photo</a>
+              <a class="dropdown-item" role="menuitem" href="/friends">{{icon('users',15)}} Travel Circle</a>
+              {% if g.current_user.role == 'admin' %}
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item" role="menuitem" href="/admin">{{icon('shield',15)}} Admin Dashboard</a>
+              {% endif %}
+              <div class="dropdown-divider"></div>
+              <a class="dropdown-item" role="menuitem" href="{{ url_for('logout') }}">{{icon('external',15)}} Sign Out</a>
+            </div>
+          </div>
+          <a class="nav-cta-gold" href="/upload">{{icon('camera',15)}} Upload</a>
+        {% else %}
+          <a class="nav-link account {{ 'active-route' if request.endpoint == 'login' }}" href="/login">{{icon('user',16)}} Sign in</a>
+          <a class="nav-cta-gold" href="/register">Get started {{icon('right',15)}}</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page-main">
+  {% for category,message in get_flashed_messages(with_categories=true) %}
+    <div class="container">
+      <div role="status" class="flash flash-{{category}}">
+        {{ icon('warning' if category == 'error' else 'info', 17) }}
+        <span>{{message}}</span>
+      </div>
+    </div>
+  {% endfor %}
+  {% block full_bleed_top %}{% endblock %}
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><button class="icon-close-btn" aria-label="Close">{{icon('close',17)}}</button></form>
+  <span class="eyebrow">{{icon('compass',14)}} Workflow Guide</span>
+  <h2 id="guideTitle">How Destinex AI works</h2>
+  <ol class="timeline-steps">
+    <li class="timeline-step">
+      <span class="timeline-num">1</span>
+      <div>
+        <strong>Photo Upload</strong>
+        <p class="muted" style="margin:2px 0 0;">Upload a landmark image or paste a public URL, with optional EXIF or browser GPS.</p>
+      </div>
+    </li>
+    <li class="timeline-step">
+      <span class="timeline-num">2</span>
+      <div>
+        <strong>Gemini Visual Recognition</strong>
+        <p class="muted" style="margin:2px 0 0;">Analyzes architectural landmarks, signage, terrain, and regional visual clues worldwide.</p>
+      </div>
+    </li>
+    <li class="timeline-step">
+      <span class="timeline-num">3</span>
+      <div>
+        <strong>Location Verification</strong>
+        <p class="muted" style="margin:2px 0 0;">Matches the 50-destination India catalog or verifies coordinates online via Nominatim &amp; Wikipedia.</p>
+      </div>
+    </li>
+    <li class="timeline-step">
+      <span class="timeline-num">4</span>
+      <div>
+        <strong>Nearby Discovery &amp; Transit</strong>
+        <p class="muted" style="margin:2px 0 0;">Surfaces nearby sights with authentic photos, hotels, and categorized bus, metro, rail, ferry, and airport hubs.</p>
+      </div>
+    </li>
+  </ol>
+  <div class="btn-row">
+    <a class="btn btn-primary" href="/upload">{{icon('camera',17)}} Try a photo {{icon('right',16)}}</a>
+  </div>
+</dialog>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/static/brand/destinex-logo-dark.svg" alt="Destinex AI" style="height:30px;width:auto;">
+        <span class="footer-tag">Visual Travel Intelligence</span>
+        <p style="margin:0;color:rgba(255,255,255,0.74);line-height:1.6;">
+          Identify landmarks from any travel photograph, verify geographical coordinates, and discover nearby attractions, hotels, and transit routes.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Discovery</h4>
+        <ul>
+          <li><a href="{{home}}#explore">Explore Destinations</a></li>
+          <li><a href="{{home}}#collections">Regional Collections</a></li>
+          <li><a href="{{home}}#saved">Saved Places</a></li>
+          <li><a href="/upload">Identify a Photo</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <ul>
+          {% if g.current_user %}
+            <li><a href="/dashboard">Member Dashboard</a></li>
+            <li><a href="/friends">Travel Circle</a></li>
+            <li><a href="/profile">Preferences</a></li>
+            {% if g.current_user.role == 'admin' %}
+              <li><a href="/admin">Admin Dashboard</a></li>
+            {% endif %}
+          {% else %}
+            <li><a href="/login">Sign In</a></li>
+            <li><a href="/register">Create Account</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="footer-card">
+        <span class="footer-tag" style="margin-top:0;">Photo Discovery</span>
+        <p style="margin:0 0 14px;color:rgba(255,255,255,0.86);font-size:0.86rem;">
+          Ready to identify your next destination from a single photograph?
+        </p>
+        <a class="nav-cta-gold" style="width:100%;justify-content:center;" href="/upload">{{icon('camera',15)}} Launch Photo Scan</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>Destinex AI &middot; Gemini Vision, Wikipedia, Wikidata &amp; OpenStreetMap</span>
+      <span>Built for visual geographical discovery</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+  <a class="mbn-item {{ 'active' if request.endpoint in ['index', 'dashboard'] }}" href="{{home}}">{{icon('compass',19)}}<span>Home</span></a>
+  <a class="mbn-item" href="{{home}}#explore">{{icon('search',19)}}<span>Explore</span></a>
+  <a class="mbn-item {{ 'active' if request.endpoint == 'upload' }}" href="/upload">{{icon('camera',19)}}<span>Upload</span></a>
+  {% if g.current_user %}
+    <a class="mbn-item {{ 'active' if request.endpoint == 'friends' }}" href="/friends">{{icon('users',19)}}<span>Circle</span></a>
+    <a class="mbn-item {{ 'active' if request.endpoint == 'profile' }}" href="/profile">{{icon('user',19)}}<span>Profile</span></a>
+  {% else %}
+    <a class="mbn-item" href="{{home}}#saved">{{icon('heart',19)}}<span>Saved</span></a>
+    <a class="mbn-item {{ 'active' if request.endpoint == 'login' }}" href="/login">{{icon('user',19)}}<span>Sign in</span></a>
+  {% endif %}
+</nav>
+{% include "components/chatbot.html" %}
+</body>
+</html>

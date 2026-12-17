@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Destinex AI{% endblock %}
+
+{% block content %}
+<div class="spread">
+  <aside class="postcard" style="background-image:url('/static/images/destinations/alleppey.jpg')">
+    <span class="badge" style="align-self:flex-start;margin-bottom:12px;background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.3);">{{icon('compass',14)}} Destinex AI</span>
+    <h2 style="color:#fff;font-size:clamp(1.6rem,2.4vw,2.1rem);margin-bottom:8px;">Return to your journeys and visual discoveries.</h2>
+    <span>{{icon('pin',16)}} Alleppey, Kerala</span>
+  </aside>
+
+  <div class="card">
+    <div class="card-body" style="padding: clamp(24px, 3vw, 36px);">
+      <span class="eyebrow">{{icon('user',14)}} Account Sign In</span>
+      <h1>Welcome back</h1>
+      <p class="muted" style="margin-bottom: 22px;">Sign in with your account email or username to access Destinex AI.</p>
+
+      <form id="unifiedLoginForm" class="form-stack" method="post" action="{{ url_for('login', next=request.args.get('next')) }}">
+        <div class="field">
+          <label for="loginIdentifier">Email or Username</label>
+          <input id="loginIdentifier" name="identifier" type="text" required autocomplete="username" placeholder="asha@travel.local">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input id="loginPassword" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+            <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" type="submit" style="min-height:48px;">Sign In {{icon('right',17)}}</button>
+      </form>
+
+      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <button class="btn btn-secondary" type="button" onclick="fillDemoLogin()">Use demo account</button>
+        <a class="muted" href="{{ url_for('register', next=request.args.get('next')) }}">New here? <strong style="color:var(--ink);">Create account</strong></a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
